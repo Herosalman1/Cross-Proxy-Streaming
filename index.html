@@ -3,284 +3,288 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Universal Multi Stream Player</title>
+    <title>Multi Stream Player</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --input-bg: #0b1120;
-            --border-color: #334155;
-            --accent-blue: #3b82f6;
-            --accent-green: #10b981;
-            --accent-yellow: #f59e0b;
-            --accent-purple: #a855f7;
-            --accent-red: #ef4444;
+            --bg-top: #111827;
+            --bg-bottom: #070b14;
+            --surface: rgba(20, 28, 45, 0.94);
+            --surface-soft: #0c1220;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-focus: rgba(96, 165, 250, 0.65);
+            --text: #f1f5f9;
+            --muted: #8b9bb4;
+            --blue: #3b82f6;
+            --green: #10b981;
+            --purple: #a855f7;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-color);
-            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
-            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px 14px;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(ellipse 70% 45% at 50% -8%, rgba(59, 130, 246, 0.16), transparent),
+                radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.10), transparent),
+                linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
         }
 
-        .card {
-            background-color: var(--card-bg);
-            padding: 30px;
-            border-radius: 16px;
-            max-width: 820px;
+        .player-shell {
             width: 100%;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(255, 255, 255, 0.05) inset;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            max-width: 640px;
+            background: var(--surface);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow:
+                0 20px 48px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
 
-        h2 {
-            margin-top: 0;
-            margin-bottom: 24px;
-            text-align: center;
-            font-weight: 700;
-            font-size: 24px;
-            letter-spacing: 0.5px;
-            color: #ffffff;
+        .field {
+            margin-bottom: 18px;
         }
 
-        .input-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .flex-input {
+        .input-row {
             display: flex;
-            gap: 10px;
+            gap: 12px;
         }
 
         input[type="text"] {
-            width: 100%;
-            padding: 14px 16px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            background-color: var(--input-bg);
-            color: var(--text-main);
-            box-sizing: border-box;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 0;
+            height: 42px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
             outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="text"]::placeholder {
+            color: #556581;
         }
 
         input[type="text"]:focus {
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
         }
 
-        .btn-decode {
-            background-color: rgba(245, 158, 11, 0.1);
-            color: var(--accent-yellow);
-            border: 1px solid rgba(245, 158, 11, 0.3);
-            flex: 0 0 120px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 13px;
-            transition: all 0.2s ease;
-        }
-
-        .btn-decode:hover {
-            background-color: var(--accent-yellow);
-            color: #fff;
-        }
-
-        .btn-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 24px;
+        input[readonly] {
+            color: var(--muted);
+            border-style: dashed;
         }
 
         button {
-            padding: 14px;
-            font-size: 14px;
+            font-family: inherit;
             font-weight: 600;
+            font-size: 12.5px;
+            border-radius: 10px;
             border: 1px solid transparent;
-            border-radius: 8px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: 'Inter', sans-serif;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 7px;
+            transition: all 0.18s ease;
         }
 
         button:active {
             transform: scale(0.98);
         }
 
-        .btn-p1 {
-            flex: 1;
-            min-width: 150px;
-            background-color: rgba(59, 130, 246, 0.1);
-            color: var(--accent-blue);
-            border-color: rgba(59, 130, 246, 0.3);
+        .btn-decode {
+            height: 42px;
+            padding: 0 15px;
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.28);
+            white-space: nowrap;
         }
-        .btn-p1:hover { background-color: var(--accent-blue); color: #fff; }
 
-        .btn-p2 {
-            flex: 1;
-            min-width: 150px;
-            background-color: rgba(16, 185, 129, 0.1);
-            color: var(--accent-green);
-            border-color: rgba(16, 185, 129, 0.3);
+        .btn-decode:hover {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: rgba(245, 158, 11, 0.5);
         }
-        .btn-p2:hover { background-color: var(--accent-green); color: #fff; }
 
-        .btn-p3 {
-            flex: 1;
-            min-width: 150px;
-            background-color: rgba(168, 85, 247, 0.1);
-            color: var(--accent-purple);
-            border-color: rgba(168, 85, 247, 0.3);
-        }
-        .btn-p3:hover { background-color: var(--accent-purple); color: #fff; }
-
-        .result-group {
-            display: flex;
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             gap: 12px;
-            margin-bottom: 16px;
+            margin: 0 0 18px 0;
         }
-        
-        .result-group input {
-            background-color: var(--card-bg);
-            border: 1px dashed var(--border-color);
-            color: var(--text-muted);
+
+        .p-btn {
+            height: 42px;
+            padding: 0 12px;
+        }
+
+        .p1 {
+            background: rgba(59, 130, 246, 0.13);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.32);
+        }
+        .p1:hover {
+            background: var(--blue);
+            color: #ffffff;
+            border-color: var(--blue);
+        }
+
+        .p2 {
+            background: rgba(16, 185, 129, 0.13);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.32);
+        }
+        .p2:hover {
+            background: var(--green);
+            color: #ffffff;
+            border-color: var(--green);
+        }
+
+        .p3 {
+            background: rgba(168, 85, 247, 0.14);
+            color: #d8b4fe;
+            border-color: rgba(168, 85, 247, 0.34);
+        }
+        .p3:hover {
+            background: var(--purple);
+            color: #ffffff;
+            border-color: var(--purple);
         }
 
         .btn-copy {
-            background-color: var(--input-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            flex: 0 0 110px;
-        }
-        
-        .btn-copy:hover {
-            border-color: var(--accent-yellow);
-            color: var(--accent-yellow);
+            height: 42px;
+            padding: 0 16px;
+            background: var(--surface-soft);
+            color: var(--text);
+            border-color: var(--border);
+            min-width: 82px;
         }
 
-        .status-box {
-            font-size: 13px;
-            color: var(--accent-green);
-            margin-bottom: 20px;
-            background: rgba(16, 185, 129, 0.05);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-            font-weight: 500;
-            border: 1px solid rgba(16, 185, 129, 0.2);
+        .btn-copy:hover {
+            border-color: rgba(148, 163, 184, 0.4);
+            background: rgba(30, 41, 59, 0.9);
+        }
+
+        .status {
             display: none;
+            margin-bottom: 18px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            text-align: center;
+            border: 1px solid transparent;
             word-break: break-word;
         }
 
-        .media-stage {
+        .stage {
             width: 100%;
-            border-radius: 12px;
-            background-color: #000;
             aspect-ratio: 16 / 9;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-            border: 1px solid var(--border-color);
+            border-radius: 12px;
             overflow: hidden;
+            background: #02050b;
+            border: 1px solid var(--border);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
             position: relative;
         }
 
-        video, iframe {
+        video,
+        iframe {
             width: 100%;
             height: 100%;
-            border: none;
+            border: 0;
             display: block;
-            background-color: #000;
+            background: #02050b;
         }
 
         iframe {
             display: none;
         }
 
-        @media (max-width: 650px) {
-            .btn-group { flex-direction: column; }
-            .btn-p1, .btn-p2, .btn-p3 { width: 100%; }
-            .flex-input { flex-direction: column; }
-            .btn-decode { padding: 14px; flex: auto; }
+        @media (max-width: 560px) {
+            .player-shell {
+                padding: 16px;
+                border-radius: 14px;
+            }
+            .players-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .input-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .btn-decode,
+            .btn-copy {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h2>Universal Multi Stream Player</h2>
-    
-    <div class="input-group">
-        <label for="streamUrl">M3U8 / Video / Audio / YouTube URL</label>
-        <div class="flex-input">
-            <input type="text" id="streamUrl" placeholder="Paste .m3u8, .mp4, .webm, .mp3, or YouTube URL here...">
-            <button class="btn-decode" onclick="autoDecodeUrl()">
-                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4.5 9a3.5 3.5 0 1 0 0 7h7a3.5 3.5 0 1 0 0-7h-7Zm7 6a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm-7-14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 1h7a3.5 3.5 0 1 1 0 7h-7a3.5 3.5 0 1 1 0-7Z"/></svg>
+<main class="player-shell">
+    <div class="field">
+        <div class="input-row">
+            <input type="text" id="streamUrl" placeholder="URL...">
+            <button type="button" class="btn-decode" onclick="autoDecodeUrl()">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 1a7 7 0 1 0 4.95 11.95l-1.41-1.41A5 5 0 1 1 13 8h-2l2.5 2.5L16 8h-2a6 6 0 0 0-6-7z"/>
+                </svg>
                 Decode
             </button>
         </div>
     </div>
 
-    <div class="btn-group">
-        <button class="btn-p1" onclick="startStream('direct')">
-            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
-            Player 1 (Direct)
+    <div class="players-grid">
+        <button type="button" class="p-btn p1" onclick="startStream('direct')">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3.5a.5.5 0 0 1 .76-.43l8 5a.5.5 0 0 1 0 .86l-8 5A.5.5 0 0 1 4 13.5v-10z"/></svg>
+            Player 1
         </button>
-        <button class="btn-p2" onclick="startStream('webiptv')">
-            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
-            Player 2 (WebIPTV)
+        <button type="button" class="p-btn p2" onclick="startStream('webiptv')">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3.5a.5.5 0 0 1 .76-.43l8 5a.5.5 0 0 1 0 .86l-8 5A.5.5 0 0 1 4 13.5v-10z"/></svg>
+            Player 2
         </button>
-        <button class="btn-p3" onclick="startStream('worker3')">
-            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
-            Player 3 (Worker)
+        <button type="button" class="p-btn p3" onclick="startStream('worker3')">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3.5a.5.5 0 0 1 .76-.43l8 5a.5.5 0 0 1 0 .86l-8 5A.5.5 0 0 1 4 13.5v-10z"/></svg>
+            Player 3
         </button>
     </div>
 
-    <div class="input-group">
-        <label>Active Generated URL</label>
-        <div class="result-group">
-            <input type="text" id="finalUrl" readonly placeholder="Generated URL will appear here...">
-            <button class="btn-copy" onclick="copyFinalUrl(this)">
-                Copy
-            </button>
+    <div class="field">
+        <div class="input-row">
+            <input type="text" id="finalUrl" readonly placeholder="...">
+            <button type="button" class="btn-copy" onclick="copyFinalUrl(this)">Copy</button>
         </div>
     </div>
 
-    <div class="status-box" id="status"></div>
+    <div id="status" class="status"></div>
 
-    <div class="media-stage">
+    <div class="stage">
         <video id="videoPlayer" controls autoplay playsinline></video>
         <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     </div>
-</div>
+</main>
 
 <script>
     const WORKER_PROXY = "https://herosalman1.6gservice12-986.workers.dev/?url=";
@@ -288,86 +292,84 @@
     let hlsInstance = null;
 
     document.addEventListener("DOMContentLoaded", () => {
-        const streamUrlInput = document.getElementById("streamUrl");
-        const savedUrl = localStorage.getItem("savedStreamUrl");
-        if (savedUrl) {
-            streamUrlInput.value = savedUrl;
-        }
+        const input = document.getElementById("streamUrl");
+        const saved = localStorage.getItem("savedStreamUrl");
+        if (saved) input.value = saved;
 
-        streamUrlInput.addEventListener("input", (e) => {
+        input.addEventListener("input", (e) => {
             localStorage.setItem("savedStreamUrl", e.target.value);
         });
     });
 
+    function clearStatus() {
+        const el = document.getElementById("status");
+        el.textContent = "";
+        el.style.display = "none";
+    }
+
+    function setStatus(msg, type = "error") {
+        const el = document.getElementById("status");
+        const palette = {
+            warn:  { text: "#fcd34d", border: "rgba(245,158,11,0.28)", bg: "rgba(245,158,11,0.09)" },
+            error: { text: "#fda4af", border: "rgba(244,63,94,0.32)",  bg: "rgba(244,63,94,0.10)" }
+        }[type] || palette.error;
+
+        el.textContent = msg;
+        el.style.color = palette.text;
+        el.style.borderColor = palette.border;
+        el.style.background = palette.bg;
+        el.style.display = "block";
+    }
+
     function autoDecodeUrl() {
-        const inputEle = document.getElementById("streamUrl");
-        const rawVal = inputEle.value.trim();
-        if (!rawVal) return;
+        const input = document.getElementById("streamUrl");
+        const raw = input.value.trim();
+        if (!raw) return;
 
         try {
-            let decodedVal = rawVal;
-            if (rawVal.includes("?u=") || rawVal.includes("?url=") || rawVal.includes("?source=")) {
-                const urlObj = new URL(rawVal);
-                decodedVal = urlObj.searchParams.get("u") || urlObj.searchParams.get("url") || urlObj.searchParams.get("source") || rawVal;
+            let val = raw;
+            if (val.includes("?u=") || val.includes("?url=") || val.includes("?source=")) {
+                const parsed = new URL(val);
+                val = parsed.searchParams.get("u") || parsed.searchParams.get("url") || parsed.searchParams.get("source") || val;
             }
             for (let i = 0; i < 3; i++) {
-                const next = decodeURIComponent(decodedVal);
-                if (next === decodedVal) break;
-                decodedVal = next;
+                const next = decodeURIComponent(val);
+                if (next === val) break;
+                val = next;
             }
-            inputEle.value = decodedVal;
-            localStorage.setItem("savedStreamUrl", decodedVal);
-            setStatus("URL Decoded & Cleaned Successfully!", "var(--accent-yellow)", "245, 158, 11");
-        } catch (e) {
-            setStatus("Could not decode URL cleanly. Check format.", "var(--accent-red)", "239, 68, 68");
+            input.value = val;
+            localStorage.setItem("savedStreamUrl", val);
+            clearStatus();
+        } catch {
+            setStatus("Decode error", "error");
         }
     }
 
-    function extractYouTubeId(input) {
-        if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
-            return input;
-        }
+    function extractYouTubeId(str) {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
         try {
-            const u = new URL(input);
-            if (u.hostname.includes("youtu.be")) {
-                return u.pathname.replace("/", "").split("/")[0];
-            }
+            const u = new URL(str);
+            if (u.hostname.includes("youtu.be")) return u.pathname.replace("/", "").split("/")[0];
             if (u.hostname.includes("youtube.com")) {
                 if (u.searchParams.get("v")) return u.searchParams.get("v");
                 const parts = u.pathname.split("/").filter(Boolean);
                 const idx = parts.findIndex(p => ["embed", "shorts", "live", "v"].includes(p));
                 if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
             }
-        } catch (_) {}
+        } catch {}
         return null;
     }
 
-    function detectMediaKind(url) {
+    function detectKind(url) {
         const clean = url.split("?")[0].split("#")[0].toLowerCase();
         if (clean.includes(".m3u8")) return "hls";
-        if (/\.(mp4|webm|ogg|ogv|mov|m4v)(\b|$)/.test(clean)) return "file";
-        if (/\.(mp3|m4a|aac|wav|flac|oga)(\b|$)/.test(clean)) return "file";
+        if (/\.(mp4|webm|ogg|ogv|mov|m4v|mp3|m4a|aac|wav|flac)(\b|$)/.test(clean)) return "file";
         return "auto";
     }
 
-    function showPlaybackError(detailMsg) {
-        const msg = detailMsg ? `PLAYBACK ERROR: ${detailMsg}` : "Playback failed — check URL, proxy, or CORS.";
-        setStatus(msg, "var(--accent-red)", "239, 68, 68");
-    }
-
-    function setStatus(text, color, rgbaColor) {
-        const status = document.getElementById("status");
-        status.innerHTML = text;
-        status.style.color = color;
-        status.style.borderColor = `rgba(${rgbaColor}, 0.25)`;
-        status.style.backgroundColor = `rgba(${rgbaColor}, 0.08)`;
-        status.style.display = "block";
-    }
-
-    function cleanupPlayers() {
+    function resetMedia() {
         const video = document.getElementById("videoPlayer");
-        const ytFrame = document.getElementById("ytFrame");
-
+        const yt = document.getElementById("ytFrame");
         if (hlsInstance) {
             hlsInstance.destroy();
             hlsInstance = null;
@@ -376,128 +378,101 @@
         video.removeAttribute("src");
         video.load();
         video.onerror = null;
-
-        ytFrame.src = "";
-        ytFrame.style.display = "none";
+        yt.src = "";
+        yt.style.display = "none";
         video.style.display = "block";
     }
 
-    function startStream(type) {
+    function startStream(mode) {
         const rawUrl = document.getElementById("streamUrl").value.trim();
         const video = document.getElementById("videoPlayer");
-        const ytFrame = document.getElementById("ytFrame");
-        const finalUrlInput = document.getElementById("finalUrl");
+        const yt = document.getElementById("ytFrame");
+        const finalBox = document.getElementById("finalUrl");
 
         if (!rawUrl) {
-            setStatus("Please enter a valid URL or YouTube link first!", "var(--accent-red)", "239, 68, 68");
+            setStatus("Empty URL", "error");
             return;
         }
 
         localStorage.setItem("savedStreamUrl", rawUrl);
-        cleanupPlayers();
+        resetMedia();
+        clearStatus();
 
         const ytId = extractYouTubeId(rawUrl);
         if (ytId) {
-            const embedUrl = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
-            finalUrlInput.value = embedUrl;
-            finalUrlInput.style.color = "#fff";
+            const embed = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
+            finalBox.value = embed;
+            finalBox.style.color = "#f1f5f9";
             video.style.display = "none";
-            ytFrame.style.display = "block";
-            ytFrame.src = embedUrl;
-            setStatus("Playing YouTube Video in Embed Player", "var(--accent-green)", "16, 185, 129");
+            yt.style.display = "block";
+            yt.src = embed;
             return;
         }
 
-        if (window.location.protocol === "https:" && type === "direct" && rawUrl.startsWith("http://")) {
-            setStatus("Mixed Content Blocked: Page is HTTPS, link is HTTP. Use Player 2 or Player 3.", "var(--accent-red)", "239, 68, 68");
+        if (window.location.protocol === "https:" && mode === "direct" && rawUrl.startsWith("http://")) {
+            setStatus("HTTPS / HTTP blocked", "error");
             return;
         }
 
         let targetUrl = rawUrl;
-        if (type === "webiptv") {
+        if (mode === "webiptv") {
             targetUrl = rawUrl.startsWith(WEBIPTV_PROXY) ? rawUrl : WEBIPTV_PROXY + encodeURIComponent(rawUrl);
-            setStatus("Loading via WebIPTV Proxy (Player 2)...", "var(--accent-green)", "16, 185, 129");
-        } else if (type === "worker3") {
+        } else if (mode === "worker3") {
             targetUrl = rawUrl.startsWith(WORKER_PROXY) ? rawUrl : WORKER_PROXY + encodeURIComponent(rawUrl);
-            setStatus("Loading via Worker Proxy (Player 3)...", "var(--accent-purple)", "168, 85, 247");
-        } else {
-            targetUrl = rawUrl;
-            setStatus("Loading Direct Stream (Player 1)...", "var(--accent-blue)", "59, 130, 246");
         }
 
-        finalUrlInput.value = targetUrl;
-        finalUrlInput.style.color = "#fff";
+        finalBox.value = targetUrl;
+        finalBox.style.color = "#f1f5f9";
 
-        const kind = detectMediaKind(rawUrl);
+        const kind = detectKind(rawUrl);
 
-        video.onerror = function () {
-            const code = video.error ? video.error.code : "unknown";
-            showPlaybackError(`Media error code ${code} (link dead / 404 / CORS / format issue)`);
+        video.onerror = () => {
+            setStatus("Playback failed", "error");
         };
 
         if (kind === "file") {
             video.src = targetUrl;
-            video.play().catch(e => console.log("Autoplay blocked:", e));
+            video.play().catch(() => {});
             return;
         }
 
         if (Hls.isSupported() && (kind === "hls" || kind === "auto")) {
-            hlsInstance = new Hls({
-                enableWorker: true,
-                lowLatencyMode: true
-            });
+            hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
             hlsInstance.loadSource(targetUrl);
             hlsInstance.attachMedia(video);
-            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
-                video.play().catch(e => console.log("Autoplay blocked:", e));
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                video.play().catch(() => {});
             });
-            hlsInstance.on(Hls.Events.ERROR, function (event, data) {
+            hlsInstance.on(Hls.Events.ERROR, (_, data) => {
                 if (data.fatal) {
                     if (kind === "auto") {
-                        if (hlsInstance) {
-                            hlsInstance.destroy();
-                            hlsInstance = null;
-                        }
+                        hlsInstance.destroy();
+                        hlsInstance = null;
                         video.src = targetUrl;
                         video.play().catch(() => {});
                         return;
                     }
-                    const httpCode = data.response && data.response.code ? ` HTTP ${data.response.code}` : "";
-                    showPlaybackError(`${data.type} / ${data.details}${httpCode}`);
+                    const code = data.response && data.response.code ? ` ${data.response.code}` : "";
+                    setStatus(`${data.details}${code}`, "error");
                 }
             });
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = targetUrl;
-            video.addEventListener("loadedmetadata", function () {
-                video.play().catch(e => console.log(e));
-            });
+            video.addEventListener("loadedmetadata", () => video.play().catch(() => {}));
         } else {
             video.src = targetUrl;
-            video.play().catch(() => showPlaybackError("Unsupported format in this browser."));
+            video.play().catch(() => setStatus("Unsupported format", "error"));
         }
     }
 
-    function copyFinalUrl(btnElement) {
-        const finalUrlBox = document.getElementById("finalUrl");
-        if (finalUrlBox.value) {
-            finalUrlBox.select();
-            navigator.clipboard.writeText(finalUrlBox.value)
-                .then(() => {
-                    const originalHTML = btnElement.innerHTML;
-                    btnElement.innerHTML = "Done";
-                    btnElement.style.backgroundColor = "rgba(16, 185, 129, 0.1)";
-                    btnElement.style.color = "var(--accent-green)";
-                    btnElement.style.borderColor = "var(--accent-green)";
-                    
-                    setTimeout(() => {
-                        btnElement.innerHTML = originalHTML;
-                        btnElement.style.backgroundColor = "";
-                        btnElement.style.color = "";
-                        btnElement.style.borderColor = "";
-                    }, 2000);
-                })
-                .catch(() => console.log("Failed to copy."));
-        }
+    function copyFinalUrl(btn) {
+        const box = document.getElementById("finalUrl");
+        if (!box.value) return;
+        navigator.clipboard.writeText(box.value).then(() => {
+            const prev = btn.textContent;
+            btn.textContent = "Copied";
+            setTimeout(() => { btn.textContent = prev; }, 1600);
+        }).catch(() => {});
     }
 </script>
 
