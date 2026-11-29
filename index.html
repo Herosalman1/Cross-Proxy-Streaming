@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Multi Stream Player (With Decoder)</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: #0b1120;
+            --border-color: #334155;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #a855f7;
+            --accent-red: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 820px;
+            width: 100%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(255, 255, 255, 0.05) inset;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 24px;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .flex-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            box-sizing: border-box;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-decode {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--accent-yellow);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            flex: 0 0 120px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-decode:hover {
+            background-color: var(--accent-yellow);
+            color: #fff;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        button {
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-p1 {
+            flex: 1;
+            min-width: 150px;
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .btn-p1:hover { background-color: var(--accent-blue); color: #fff; }
+
+        .btn-p2 {
+            flex: 1;
+            min-width: 150px;
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .btn-p2:hover { background-color: var(--accent-green); color: #fff; }
+
+        .btn-p3 {
+            flex: 1;
+            min-width: 150px;
+            background-color: rgba(168, 85, 247, 0.1);
+            color: var(--accent-purple);
+            border-color: rgba(168, 85, 247, 0.3);
+        }
+        .btn-p3:hover { background-color: var(--accent-purple); color: #fff; }
+
+        .result-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .result-group input {
+            background-color: var(--card-bg);
+            border: 1px dashed var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .btn-copy {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            flex: 0 0 110px;
+        }
+        
+        .btn-copy:hover {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .status-box {
+            font-size: 13px;
+            color: var(--accent-green);
+            margin-bottom: 20px;
+            background: rgba(16, 185, 129, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            display: none;
+            word-break: break-word;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 12px;
+            background-color: #000;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+        }
+
+        @media (max-width: 650px) {
+            .btn-group { flex-direction: column; }
+            .btn-p1, .btn-p2, .btn-p3 { width: 100%; }
+            .flex-input { flex-direction: column; }
+            .btn-decode { padding: 14px; flex: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Multi Stream Player</h2>
+    
+    <div class="input-group">
+        <label for="streamUrl">M3U8 Stream URL</label>
+        <div class="flex-input">
+            <input type="text" id="streamUrl" placeholder="Paste normal or encoded URL here...">
+            <button class="btn-decode" onclick="autoDecodeUrl()">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4.5 9a3.5 3.5 0 1 0 0 7h7a3.5 3.5 0 1 0 0-7h-7Zm7 6a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm-7-14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 1h7a3.5 3.5 0 1 1 0 7h-7a3.5 3.5 0 1 1 0-7Z"/></svg>
+                Decode
+            </button>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-p1" onclick="startStream('direct')">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
+            Player 1 (Direct)
+        </button>
+        <button class="btn-p2" onclick="startStream('webiptv')">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
+            Player 2 (WebIPTV)
+        </button>
+        <button class="btn-p3" onclick="startStream('worker3')">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/></svg>
+            Player 3 (Worker)
+        </button>
+    </div>
+
+    <div class="input-group">
+        <label>Active Generated URL</label>
+        <div class="result-group">
+            <input type="text" id="finalUrl" readonly placeholder="Generated URL will appear here...">
+            <button class="btn-copy" onclick="copyFinalUrl(this)">
+                Copy
+            </button>
+        </div>
+    </div>
+
+    <div class="status-box" id="status"></div>
+
+    <video id="videoPlayer" controls autoplay playsinline></video>
+</div>
+
+<script>
+    const WORKER_PROXY = "https://herosalman1.6gservice12-986.workers.dev/?url=";
+    const WEBIPTV_PROXY = "https://webiptvplayer.com/proxy.php?url=";
+    let hlsInstance = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const streamUrlInput = document.getElementById("streamUrl");
+        const savedUrl = localStorage.getItem("savedStreamUrl");
+        if (savedUrl) {
+            streamUrlInput.value = savedUrl;
+        }
+
+        streamUrlInput.addEventListener("input", (e) => {
+            localStorage.setItem("savedStreamUrl", e.target.value);
+        });
+    });
+
+    function autoDecodeUrl() {
+        const inputEle = document.getElementById("streamUrl");
+        const rawVal = inputEle.value.trim();
+        if (!rawVal) return;
+
+        try {
+            let decodedVal = rawVal;
+            if (rawVal.includes("?u=") || rawVal.includes("?url=") || rawVal.includes("?source=")) {
+                const urlObj = new URL(rawVal);
+                decodedVal = urlObj.searchParams.get("u") || urlObj.searchParams.get("url") || urlObj.searchParams.get("source") || rawVal;
+            }
+            for (let i = 0; i < 2; i++) {
+                const next = decodeURIComponent(decodedVal);
+                if (next === decodedVal) break;
+                decodedVal = next;
+            }
+            inputEle.value = decodedVal;
+            localStorage.setItem("savedStreamUrl", decodedVal);
+            setStatus("URL Decoded & Cleaned Successfully!", "var(--accent-yellow)", "245, 158, 11");
+        } catch (e) {
+            setStatus("Could not decode URL cleanly. Check format.", "var(--accent-red)", "239, 68, 68");
+        }
+    }
+
+    function showPlaybackError(detailMsg) {
+        const msg = detailMsg ? `PLAYBACK ERROR: ${detailMsg}` : "CORS / PROXY / STREAM ERROR — Check Console (F12) & Network tab!";
+        setStatus(msg, "var(--accent-red)", "239, 68, 68");
+    }
+
+    function setStatus(text, color, rgbaColor) {
+        const status = document.getElementById("status");
+        status.innerHTML = text;
+        status.style.color = color;
+        status.style.borderColor = `rgba(${rgbaColor}, 0.25)`;
+        status.style.backgroundColor = `rgba(${rgbaColor}, 0.08)`;
+        status.style.display = "block";
+    }
+
+    function startStream(type) {
+        const rawUrl = document.getElementById("streamUrl").value.trim();
+        const video = document.getElementById("videoPlayer");
+        const finalUrlInput = document.getElementById("finalUrl");
+
+        if (!rawUrl) {
+            setStatus("Please enter a valid stream URL first!", "var(--accent-red)", "239, 68, 68");
+            return;
+        }
+
+        if (window.location.protocol === "https:" && type === "direct" && rawUrl.startsWith("http://")) {
+            setStatus("Mixed Content Blocked: Page is HTTPS, stream is HTTP. Use Player 2 or Player 3.", "var(--accent-red)", "239, 68, 68");
+            return;
+        }
+
+        localStorage.setItem("savedStreamUrl", rawUrl);
+        let targetUrl = rawUrl;
+
+        if (type === "webiptv") {
+            targetUrl = rawUrl.startsWith(WEBIPTV_PROXY) ? rawUrl : WEBIPTV_PROXY + encodeURIComponent(rawUrl);
+            setStatus("Loading via WebIPTV Proxy (Player 2)...", "var(--accent-green)", "16, 185, 129");
+        } else if (type === "worker3") {
+            targetUrl = rawUrl.startsWith(WORKER_PROXY) ? rawUrl : WORKER_PROXY + encodeURIComponent(rawUrl);
+            setStatus("Loading via Worker Proxy (Player 3)...", "var(--accent-purple)", "168, 85, 247");
+        } else {
+            targetUrl = rawUrl;
+            setStatus("Loading Direct Stream (Player 1)...", "var(--accent-blue)", "59, 130, 246");
+        }
+
+        finalUrlInput.value = targetUrl;
+        finalUrlInput.style.color = "#fff";
+
+        if (hlsInstance) {
+            hlsInstance.destroy();
+            hlsInstance = null;
+        }
+        video.removeAttribute("src");
+        video.load();
+
+        video.onerror = function () {
+            const code = video.error ? video.error.code : "unknown";
+            showPlaybackError(`Media error code ${code} (CORS / 404 / unsupported format)`);
+        };
+
+        if (Hls.isSupported()) {
+            hlsInstance = new Hls({
+                enableWorker: true,
+                lowLatencyMode: true
+            });
+            hlsInstance.loadSource(targetUrl);
+            hlsInstance.attachMedia(video);
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
+                video.play().catch(e => console.log("Autoplay blocked:", e));
+            });
+            hlsInstance.on(Hls.Events.ERROR, function (event, data) {
+                if (data.fatal) {
+                    const httpCode = data.response && data.response.code ? ` HTTP ${data.response.code}` : "";
+                    showPlaybackError(`${data.type} / ${data.details}${httpCode}`);
+                }
+            });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+            video.src = targetUrl;
+            video.addEventListener("loadedmetadata", function () {
+                video.play().catch(e => console.log(e));
+            });
+        } else {
+            showPlaybackError("HLS is not supported in this browser.");
+        }
+    }
+
+    function copyFinalUrl(btnElement) {
+        const finalUrlBox = document.getElementById("finalUrl");
+        if (finalUrlBox.value) {
+            finalUrlBox.select();
+            navigator.clipboard.writeText(finalUrlBox.value)
+                .then(() => {
+                    const originalHTML = btnElement.innerHTML;
+                    btnElement.innerHTML = "Done";
+                    btnElement.style.backgroundColor = "rgba(16, 185, 129, 0.1)";
+                    btnElement.style.color = "var(--accent-green)";
+                    btnElement.style.borderColor = "var(--accent-green)";
+                    
+                    setTimeout(() => {
+                        btnElement.innerHTML = originalHTML;
+                        btnElement.style.backgroundColor = "";
+                        btnElement.style.color = "";
+                        btnElement.style.borderColor = "";
+                    }, 2000);
+                })
+                .catch(() => console.log("Failed to copy."));
+        }
+    }
+</script>
+
+</body>
+</html>
