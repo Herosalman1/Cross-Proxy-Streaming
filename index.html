@@ -190,7 +190,7 @@
             aspect-ratio: 16 / 9;
             border-radius: 12px;
             overflow: hidden;
-            background: #02050b;
+            background: #000000;
             border: 1px solid var(--border);
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
             position: relative;
@@ -202,11 +202,28 @@
             height: 100%;
             border: 0;
             display: block;
-            background: #02050b;
+            background: #000000;
         }
 
         iframe {
             display: none;
+        }
+
+        .player-error {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #000000;
+            color: #f87171;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            z-index: 10;
+            pointer-events: none;
         }
 
         @media (max-width: 560px) {
@@ -267,6 +284,7 @@
     </div>
 
     <div class="stage">
+        <div id="playerError" class="player-error">STREAMING 404 ERROR ....</div>
         <video id="videoPlayer" controls autoplay playsinline></video>
         <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     </div>
@@ -276,6 +294,7 @@
     const WORKER_PROXY = "https://herosalman1.6gservice12-986.workers.dev/?url=";
     const WEBIPTV_PROXY = "https://webiptvplayer.com/proxy.php?url=";
     let hlsInstance = null;
+    let activeSession = 0;
 
     document.addEventListener("DOMContentLoaded", () => {
         const input = document.getElementById("streamUrl");
@@ -286,6 +305,31 @@
             localStorage.setItem("savedStreamUrl", e.target.value);
         });
     });
+
+    function showDeadUrlError(sessionId) {
+        if (sessionId !== activeSession) return;
+        const video = document.getElementById("videoPlayer");
+        const errBox = document.getElementById("playerError");
+        if (hlsInstance) {
+            hlsInstance.destroy();
+            hlsInstance = null;
+        }
+        video.pause();
+        video.onerror = null;
+        video.removeAttribute("src");
+        video.load();
+        video.style.display = "none";
+        errBox.style.display = "flex";
+    }
+
+    function hidePlayerError() {
+        const video = document.getElementById("videoPlayer");
+        const yt = document.getElementById("ytFrame");
+        document.getElementById("playerError").style.display = "none";
+        if (yt.style.display !== "block") {
+            video.style.display = "block";
+        }
+    }
 
     function autoDecodeUrl() {
         const input = document.getElementById("streamUrl");
@@ -330,6 +374,16 @@
         return "auto";
     }
 
+    function isClearlyDeadUrl(url) {
+        try {
+            const u = new URL(url);
+            if (!["http:", "https:"].includes(u.protocol) || !u.hostname) return true;
+            return false;
+        } catch {
+            return true;
+        }
+    }
+
     function resetMedia() {
         const video = document.getElementById("videoPlayer");
         const yt = document.getElementById("ytFrame");
@@ -344,6 +398,7 @@
         yt.src = "";
         yt.style.display = "none";
         video.style.display = "block";
+        document.getElementById("playerError").style.display = "none";
     }
 
     function startStream(mode) {
@@ -352,7 +407,14 @@
         const yt = document.getElementById("ytFrame");
         const finalBox = document.getElementById("finalUrl");
 
-        if (!rawUrl) return;
+        activeSession += 1;
+        const sessionId = activeSession;
+
+        if (!rawUrl) {
+            resetMedia();
+            finalBox.value = "";
+            return;
+        }
 
         localStorage.setItem("savedStreamUrl", rawUrl);
         resetMedia();
@@ -368,7 +430,17 @@
             return;
         }
 
+        if (isClearlyDeadUrl(rawUrl)) {
+            finalBox.value = rawUrl;
+            finalBox.style.color = "#f1f5f9";
+            showDeadUrlError(sessionId);
+            return;
+        }
+
         if (window.location.protocol === "https:" && mode === "direct" && rawUrl.startsWith("http://")) {
+            finalBox.value = rawUrl;
+            finalBox.style.color = "#f1f5f9";
+            showDeadUrlError(sessionId);
             return;
         }
 
@@ -384,6 +456,11 @@
 
         const kind = detectKind(rawUrl);
 
+        video.onerror = () => {
+            if (!video.getAttribute("src")) return;
+            showDeadUrlError(sessionId);
+        };
+
         if (kind === "file") {
             video.src = targetUrl;
             video.play().catch(() => {});
@@ -395,19 +472,31 @@
             hlsInstance.loadSource(targetUrl);
             hlsInstance.attachMedia(video);
             hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                hidePlayerError();
                 video.play().catch(() => {});
             });
             hlsInstance.on(Hls.Events.ERROR, (_, data) => {
-                if (data.fatal && kind === "auto") {
-                    hlsInstance.destroy();
-                    hlsInstance = null;
+                if (sessionId !== activeSession || !data.fatal) return;
+                if (kind === "auto" && data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) {
+                    if (hlsInstance) {
+                        hlsInstance.destroy();
+                        hlsInstance = null;
+                    }
                     video.src = targetUrl;
                     video.play().catch(() => {});
+                    return;
+                }
+                const code = data.response && data.response.code ? Number(data.response.code) : 0;
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR || code === 404 || code === 410 || code >= 500) {
+                    showDeadUrlError(sessionId);
                 }
             });
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = targetUrl;
-            video.addEventListener("loadedmetadata", () => video.play().catch(() => {}));
+            video.addEventListener("loadedmetadata", () => {
+                hidePlayerError();
+                video.play().catch(() => {});
+            });
         } else {
             video.src = targetUrl;
             video.play().catch(() => {});
