@@ -185,18 +185,6 @@
             background: rgba(30, 41, 59, 0.9);
         }
 
-        .status {
-            display: none;
-            margin-bottom: 18px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 12px;
-            font-weight: 500;
-            text-align: center;
-            border: 1px solid transparent;
-            word-break: break-word;
-        }
-
         .stage {
             width: 100%;
             aspect-ratio: 16 / 9;
@@ -278,8 +266,6 @@
         </div>
     </div>
 
-    <div id="status" class="status"></div>
-
     <div class="stage">
         <video id="videoPlayer" controls autoplay playsinline></video>
         <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
@@ -301,26 +287,6 @@
         });
     });
 
-    function clearStatus() {
-        const el = document.getElementById("status");
-        el.textContent = "";
-        el.style.display = "none";
-    }
-
-    function setStatus(msg, type = "error") {
-        const el = document.getElementById("status");
-        const palette = {
-            warn:  { text: "#fcd34d", border: "rgba(245,158,11,0.28)", bg: "rgba(245,158,11,0.09)" },
-            error: { text: "#fda4af", border: "rgba(244,63,94,0.32)",  bg: "rgba(244,63,94,0.10)" }
-        }[type] || palette.error;
-
-        el.textContent = msg;
-        el.style.color = palette.text;
-        el.style.borderColor = palette.border;
-        el.style.background = palette.bg;
-        el.style.display = "block";
-    }
-
     function autoDecodeUrl() {
         const input = document.getElementById("streamUrl");
         const raw = input.value.trim();
@@ -339,10 +305,7 @@
             }
             input.value = val;
             localStorage.setItem("savedStreamUrl", val);
-            clearStatus();
-        } catch {
-            setStatus("Decode error", "error");
-        }
+        } catch {}
     }
 
     function extractYouTubeId(str) {
@@ -389,14 +352,10 @@
         const yt = document.getElementById("ytFrame");
         const finalBox = document.getElementById("finalUrl");
 
-        if (!rawUrl) {
-            setStatus("Empty URL", "error");
-            return;
-        }
+        if (!rawUrl) return;
 
         localStorage.setItem("savedStreamUrl", rawUrl);
         resetMedia();
-        clearStatus();
 
         const ytId = extractYouTubeId(rawUrl);
         if (ytId) {
@@ -410,7 +369,6 @@
         }
 
         if (window.location.protocol === "https:" && mode === "direct" && rawUrl.startsWith("http://")) {
-            setStatus("HTTPS / HTTP blocked", "error");
             return;
         }
 
@@ -426,10 +384,6 @@
 
         const kind = detectKind(rawUrl);
 
-        video.onerror = () => {
-            setStatus("Playback failed", "error");
-        };
-
         if (kind === "file") {
             video.src = targetUrl;
             video.play().catch(() => {});
@@ -444,16 +398,11 @@
                 video.play().catch(() => {});
             });
             hlsInstance.on(Hls.Events.ERROR, (_, data) => {
-                if (data.fatal) {
-                    if (kind === "auto") {
-                        hlsInstance.destroy();
-                        hlsInstance = null;
-                        video.src = targetUrl;
-                        video.play().catch(() => {});
-                        return;
-                    }
-                    const code = data.response && data.response.code ? ` ${data.response.code}` : "";
-                    setStatus(`${data.details}${code}`, "error");
+                if (data.fatal && kind === "auto") {
+                    hlsInstance.destroy();
+                    hlsInstance = null;
+                    video.src = targetUrl;
+                    video.play().catch(() => {});
                 }
             });
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
@@ -461,7 +410,7 @@
             video.addEventListener("loadedmetadata", () => video.play().catch(() => {}));
         } else {
             video.src = targetUrl;
-            video.play().catch(() => setStatus("Unsupported format", "error"));
+            video.play().catch(() => {});
         }
     }
 
