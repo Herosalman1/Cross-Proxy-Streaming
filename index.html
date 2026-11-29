@@ -570,7 +570,8 @@
             return;
         }
 
-        if (window.location.protocol === "https:" && mode === "direct" && rawUrl.startsWith("http://")) {
+        const isLocal = rawUrl.startsWith("http://127.0.0.1") || rawUrl.startsWith("http://localhost");
+        if (window.location.protocol === "https:" && mode === "direct" && rawUrl.startsWith("http://") && !isLocal) {
             finalBox.value = rawUrl;
             finalBox.style.color = "#f1f5f9";
             showDeadUrlError(sessionId);
