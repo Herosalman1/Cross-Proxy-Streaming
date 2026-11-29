@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Premium Multi Stream Player (With Decoder)</title>
+    <title>Universal Multi Stream Player</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
@@ -202,13 +202,27 @@
             word-break: break-word;
         }
 
-        video {
+        .media-stage {
             width: 100%;
             border-radius: 12px;
             background-color: #000;
             aspect-ratio: 16 / 9;
             box-shadow: 0 10px 20px rgba(0,0,0,0.5);
             border: 1px solid var(--border-color);
+            overflow: hidden;
+            position: relative;
+        }
+
+        video, iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            background-color: #000;
+        }
+
+        iframe {
+            display: none;
         }
 
         @media (max-width: 650px) {
@@ -222,12 +236,12 @@
 <body>
 
 <div class="card">
-    <h2>Multi Stream Player</h2>
+    <h2>Universal Multi Stream Player</h2>
     
     <div class="input-group">
-        <label for="streamUrl">M3U8 Stream URL</label>
+        <label for="streamUrl">M3U8 / Video / Audio / YouTube URL</label>
         <div class="flex-input">
-            <input type="text" id="streamUrl" placeholder="Paste normal or encoded URL here...">
+            <input type="text" id="streamUrl" placeholder="Paste .m3u8, .mp4, .webm, .mp3, or YouTube URL here...">
             <button class="btn-decode" onclick="autoDecodeUrl()">
                 <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4.5 9a3.5 3.5 0 1 0 0 7h7a3.5 3.5 0 1 0 0-7h-7Zm7 6a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm-7-14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 1h7a3.5 3.5 0 1 1 0 7h-7a3.5 3.5 0 1 1 0-7Z"/></svg>
                 Decode
@@ -262,7 +276,10 @@
 
     <div class="status-box" id="status"></div>
 
-    <video id="videoPlayer" controls autoplay playsinline></video>
+    <div class="media-stage">
+        <video id="videoPlayer" controls autoplay playsinline></video>
+        <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    </div>
 </div>
 
 <script>
@@ -293,7 +310,7 @@
                 const urlObj = new URL(rawVal);
                 decodedVal = urlObj.searchParams.get("u") || urlObj.searchParams.get("url") || urlObj.searchParams.get("source") || rawVal;
             }
-            for (let i = 0; i < 2; i++) {
+            for (let i = 0; i < 3; i++) {
                 const next = decodeURIComponent(decodedVal);
                 if (next === decodedVal) break;
                 decodedVal = next;
@@ -306,8 +323,35 @@
         }
     }
 
+    function extractYouTubeId(input) {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+            return input;
+        }
+        try {
+            const u = new URL(input);
+            if (u.hostname.includes("youtu.be")) {
+                return u.pathname.replace("/", "").split("/")[0];
+            }
+            if (u.hostname.includes("youtube.com")) {
+                if (u.searchParams.get("v")) return u.searchParams.get("v");
+                const parts = u.pathname.split("/").filter(Boolean);
+                const idx = parts.findIndex(p => ["embed", "shorts", "live", "v"].includes(p));
+                if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function detectMediaKind(url) {
+        const clean = url.split("?")[0].split("#")[0].toLowerCase();
+        if (clean.includes(".m3u8")) return "hls";
+        if (/\.(mp4|webm|ogg|ogv|mov|m4v)(\b|$)/.test(clean)) return "file";
+        if (/\.(mp3|m4a|aac|wav|flac|oga)(\b|$)/.test(clean)) return "file";
+        return "auto";
+    }
+
     function showPlaybackError(detailMsg) {
-        const msg = detailMsg ? `PLAYBACK ERROR: ${detailMsg}` : "CORS / PROXY / STREAM ERROR — Check Console (F12) & Network tab!";
+        const msg = detailMsg ? `PLAYBACK ERROR: ${detailMsg}` : "Playback failed — check URL, proxy, or CORS.";
         setStatus(msg, "var(--accent-red)", "239, 68, 68");
     }
 
@@ -320,24 +364,56 @@
         status.style.display = "block";
     }
 
+    function cleanupPlayers() {
+        const video = document.getElementById("videoPlayer");
+        const ytFrame = document.getElementById("ytFrame");
+
+        if (hlsInstance) {
+            hlsInstance.destroy();
+            hlsInstance = null;
+        }
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.onerror = null;
+
+        ytFrame.src = "";
+        ytFrame.style.display = "none";
+        video.style.display = "block";
+    }
+
     function startStream(type) {
         const rawUrl = document.getElementById("streamUrl").value.trim();
         const video = document.getElementById("videoPlayer");
+        const ytFrame = document.getElementById("ytFrame");
         const finalUrlInput = document.getElementById("finalUrl");
 
         if (!rawUrl) {
-            setStatus("Please enter a valid stream URL first!", "var(--accent-red)", "239, 68, 68");
-            return;
-        }
-
-        if (window.location.protocol === "https:" && type === "direct" && rawUrl.startsWith("http://")) {
-            setStatus("Mixed Content Blocked: Page is HTTPS, stream is HTTP. Use Player 2 or Player 3.", "var(--accent-red)", "239, 68, 68");
+            setStatus("Please enter a valid URL or YouTube link first!", "var(--accent-red)", "239, 68, 68");
             return;
         }
 
         localStorage.setItem("savedStreamUrl", rawUrl);
-        let targetUrl = rawUrl;
+        cleanupPlayers();
 
+        const ytId = extractYouTubeId(rawUrl);
+        if (ytId) {
+            const embedUrl = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
+            finalUrlInput.value = embedUrl;
+            finalUrlInput.style.color = "#fff";
+            video.style.display = "none";
+            ytFrame.style.display = "block";
+            ytFrame.src = embedUrl;
+            setStatus("Playing YouTube Video in Embed Player", "var(--accent-green)", "16, 185, 129");
+            return;
+        }
+
+        if (window.location.protocol === "https:" && type === "direct" && rawUrl.startsWith("http://")) {
+            setStatus("Mixed Content Blocked: Page is HTTPS, link is HTTP. Use Player 2 or Player 3.", "var(--accent-red)", "239, 68, 68");
+            return;
+        }
+
+        let targetUrl = rawUrl;
         if (type === "webiptv") {
             targetUrl = rawUrl.startsWith(WEBIPTV_PROXY) ? rawUrl : WEBIPTV_PROXY + encodeURIComponent(rawUrl);
             setStatus("Loading via WebIPTV Proxy (Player 2)...", "var(--accent-green)", "16, 185, 129");
@@ -352,19 +428,20 @@
         finalUrlInput.value = targetUrl;
         finalUrlInput.style.color = "#fff";
 
-        if (hlsInstance) {
-            hlsInstance.destroy();
-            hlsInstance = null;
-        }
-        video.removeAttribute("src");
-        video.load();
+        const kind = detectMediaKind(rawUrl);
 
         video.onerror = function () {
             const code = video.error ? video.error.code : "unknown";
-            showPlaybackError(`Media error code ${code} (CORS / 404 / unsupported format)`);
+            showPlaybackError(`Media error code ${code} (link dead / 404 / CORS / format issue)`);
         };
 
-        if (Hls.isSupported()) {
+        if (kind === "file") {
+            video.src = targetUrl;
+            video.play().catch(e => console.log("Autoplay blocked:", e));
+            return;
+        }
+
+        if (Hls.isSupported() && (kind === "hls" || kind === "auto")) {
             hlsInstance = new Hls({
                 enableWorker: true,
                 lowLatencyMode: true
@@ -376,6 +453,15 @@
             });
             hlsInstance.on(Hls.Events.ERROR, function (event, data) {
                 if (data.fatal) {
+                    if (kind === "auto") {
+                        if (hlsInstance) {
+                            hlsInstance.destroy();
+                            hlsInstance = null;
+                        }
+                        video.src = targetUrl;
+                        video.play().catch(() => {});
+                        return;
+                    }
                     const httpCode = data.response && data.response.code ? ` HTTP ${data.response.code}` : "";
                     showPlaybackError(`${data.type} / ${data.details}${httpCode}`);
                 }
@@ -386,7 +472,8 @@
                 video.play().catch(e => console.log(e));
             });
         } else {
-            showPlaybackError("HLS is not supported in this browser.");
+            video.src = targetUrl;
+            video.play().catch(() => showPlaybackError("Unsupported format in this browser."));
         }
     }
 
