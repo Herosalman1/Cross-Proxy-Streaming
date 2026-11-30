@@ -224,6 +224,22 @@
             display: none;
         }
 
+        .player-status {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #67e8f9;
+            border: 1px solid rgba(103, 232, 249, 0.25);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 8;
+            pointer-events: none;
+        }
+
         .player-error {
             display: none;
             position: absolute;
@@ -303,6 +319,7 @@
     </div>
 
     <div class="stage">
+        <div id="playerStatus" class="player-status">Connecting...</div>
         <div id="playerError" class="player-error">STREAMING 404 ERROR ....</div>
         <video id="videoPlayer" controls autoplay playsinline crossorigin="anonymous"></video>
         <iframe id="embedFrame" referrerpolicy="no-referrer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
@@ -316,18 +333,56 @@
     let hlsInstance = null;
     let mpegtsInstance = null;
     let activeSession = 0;
+    let stallTimer = null;
 
     document.addEventListener("DOMContentLoaded", () => {
         const input = document.getElementById("streamUrl");
+        const video = document.getElementById("videoPlayer");
         const saved = localStorage.getItem("savedStreamUrl");
         if (saved) input.value = saved;
 
         input.addEventListener("input", (e) => {
             localStorage.setItem("savedStreamUrl", e.target.value);
         });
+
+        video.addEventListener("playing", () => {
+            clearTimeout(stallTimer);
+            setStatus("");
+            hidePlayerError();
+        });
+
+        video.addEventListener("canplay", () => {
+            clearTimeout(stallTimer);
+            setStatus("");
+        });
     });
 
+    function setStatus(text) {
+        const el = document.getElementById("playerStatus");
+        if (!text) {
+            el.style.display = "none";
+            el.textContent = "";
+            return;
+        }
+        el.textContent = text;
+        el.style.display = "block";
+    }
+
+    function armStallTimeout(sessionId, ms = 12000) {
+        clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+            if (sessionId !== activeSession) return;
+            const video = document.getElementById("videoPlayer");
+            if (video.readyState < 2 && video.paused) {
+                showDeadUrlError(sessionId);
+            } else {
+                setStatus("");
+            }
+        }, ms);
+    }
+
     function destroyPlayers() {
+        clearTimeout(stallTimer);
         if (hlsInstance) {
             hlsInstance.destroy();
             hlsInstance = null;
@@ -348,6 +403,7 @@
         const video = document.getElementById("videoPlayer");
         const errBox = document.getElementById("playerError");
         destroyPlayers();
+        setStatus("");
         video.pause();
         video.onerror = null;
         video.removeAttribute("src");
@@ -460,6 +516,8 @@
     function playMpegTs(streamUrl, video, sessionId) {
         destroyPlayers();
         if (window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+            setStatus("Loading MPEG-TS...");
+            armStallTimeout(sessionId, 14000);
             mpegtsInstance = mpegts.createPlayer({
                 type: "mpegts",
                 isLive: true,
@@ -471,11 +529,24 @@
             mpegtsInstance.attachMediaElement(video);
             mpegtsInstance.load();
             mpegtsInstance.on(mpegts.Events.MEDIA_INFO, () => {
-                if (sessionId === activeSession) hidePlayerError();
+                if (sessionId === activeSession) {
+                    clearTimeout(stallTimer);
+                    setStatus("");
+                    hidePlayerError();
+                }
             });
-            mpegtsInstance.on(mpegts.Events.ERROR, () => {
-                if (sessionId === activeSession) showDeadUrlError(sessionId);
+            mpegtsInstance.on(mpegts.Events.ERROR, (errType, errDetail) => {
+                if (sessionId === activeSession) {
+                    if (errDetail === mpegts.ErrorDetails.NETWORK_STATUS_CODE_INVALID) {
+                        showDeadUrlError(sessionId);
+                    }
+                }
             });
+            video.addEventListener("error", () => {
+                if (sessionId === activeSession && video.error && video.error.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+                    showDeadUrlError(sessionId);
+                }
+            }, { once: true });
             mpegtsInstance.play().catch(() => {});
             return true;
         }
@@ -486,6 +557,7 @@
         const video = document.getElementById("videoPlayer");
         const frame = document.getElementById("embedFrame");
         destroyPlayers();
+        setStatus("");
         video.pause();
         video.removeAttribute("src");
         video.load();
@@ -580,12 +652,16 @@
         }
 
         if (kind === "file") {
+            setStatus("Loading media...");
+            armStallTimeout(sessionId, 10000);
             video.src = targetUrl;
             video.play().catch(() => {});
             return;
         }
 
         if (Hls.isSupported() && (kind === "hls" || kind === "auto")) {
+            setStatus("Loading stream...");
+            armStallTimeout(sessionId, 10000);
             hlsInstance = new Hls({
                 enableWorker: true,
                 lowLatencyMode: true,
@@ -594,6 +670,8 @@
             hlsInstance.loadSource(targetUrl);
             hlsInstance.attachMedia(video);
             hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                clearTimeout(stallTimer);
+                setStatus("");
                 hidePlayerError();
                 video.play().catch(() => {});
             });
@@ -612,12 +690,18 @@
                 }
             });
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+            setStatus("Loading stream...");
+            armStallTimeout(sessionId, 10000);
             video.src = targetUrl;
             video.addEventListener("loadedmetadata", () => {
+                clearTimeout(stallTimer);
+                setStatus("");
                 hidePlayerError();
                 video.play().catch(() => {});
             });
         } else {
+            setStatus("Loading stream...");
+            armStallTimeout(sessionId, 10000);
             video.src = targetUrl;
             video.play().catch(() => {});
         }
