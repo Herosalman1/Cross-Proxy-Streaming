@@ -6,6 +6,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Multi Stream Player</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -313,6 +314,7 @@
     const WORKER_PROXY = "https://herosalman1.6gservice12-986.workers.dev/?url=";
     const WEBIPTV_PROXY = "https://webiptvplayer.com/proxy.php?url=";
     let hlsInstance = null;
+    let mpegtsInstance = null;
     let activeSession = 0;
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -325,14 +327,27 @@
         });
     });
 
-    function showDeadUrlError(sessionId) {
-        if (sessionId !== activeSession) return;
-        const video = document.getElementById("videoPlayer");
-        const errBox = document.getElementById("playerError");
+    function destroyPlayers() {
         if (hlsInstance) {
             hlsInstance.destroy();
             hlsInstance = null;
         }
+        if (mpegtsInstance) {
+            try {
+                mpegtsInstance.pause();
+                mpegtsInstance.unload();
+                mpegtsInstance.detachMediaElement();
+                mpegtsInstance.destroy();
+            } catch {}
+            mpegtsInstance = null;
+        }
+    }
+
+    function showDeadUrlError(sessionId) {
+        if (sessionId !== activeSession) return;
+        const video = document.getElementById("videoPlayer");
+        const errBox = document.getElementById("playerError");
+        destroyPlayers();
         video.pause();
         video.onerror = null;
         video.removeAttribute("src");
@@ -427,6 +442,7 @@
     function detectKind(url) {
         const clean = url.split("?")[0].split("#")[0].toLowerCase();
         if (clean.includes(".m3u8")) return "hls";
+        if (/\.ts(\b|$)/.test(clean) || /\/play\/[a-z0-9_-]+$/i.test(clean) || /:\d{4,5}\/live\//i.test(clean)) return "mpegts";
         if (/\.(mp4|webm|ogg|ogv|mov|m4v|mp3|m4a|aac|wav|flac)(\b|$)/.test(clean)) return "file";
         return "auto";
     }
@@ -441,13 +457,35 @@
         }
     }
 
+    function playMpegTs(streamUrl, video, sessionId) {
+        destroyPlayers();
+        if (window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+            mpegtsInstance = mpegts.createPlayer({
+                type: "mpegts",
+                isLive: true,
+                url: streamUrl
+            }, {
+                enableWorker: true,
+                liveBufferLatencyChasing: true
+            });
+            mpegtsInstance.attachMediaElement(video);
+            mpegtsInstance.load();
+            mpegtsInstance.on(mpegts.Events.MEDIA_INFO, () => {
+                if (sessionId === activeSession) hidePlayerError();
+            });
+            mpegtsInstance.on(mpegts.Events.ERROR, () => {
+                if (sessionId === activeSession) showDeadUrlError(sessionId);
+            });
+            mpegtsInstance.play().catch(() => {});
+            return true;
+        }
+        return false;
+    }
+
     function resetMedia() {
         const video = document.getElementById("videoPlayer");
         const frame = document.getElementById("embedFrame");
-        if (hlsInstance) {
-            hlsInstance.destroy();
-            hlsInstance = null;
-        }
+        destroyPlayers();
         video.pause();
         video.removeAttribute("src");
         video.load();
@@ -530,9 +568,16 @@
         const kind = detectKind(rawUrl);
 
         video.onerror = () => {
-            if (!video.getAttribute("src")) return;
+            if (!video.getAttribute("src") || mpegtsInstance) return;
             showDeadUrlError(sessionId);
         };
+
+        if (kind === "mpegts") {
+            if (playMpegTs(targetUrl, video, sessionId)) return;
+            video.src = targetUrl;
+            video.play().catch(() => {});
+            return;
+        }
 
         if (kind === "file") {
             video.src = targetUrl;
@@ -555,10 +600,8 @@
             hlsInstance.on(Hls.Events.ERROR, (_, data) => {
                 if (sessionId !== activeSession || !data.fatal) return;
                 if (kind === "auto" && data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) {
-                    if (hlsInstance) {
-                        hlsInstance.destroy();
-                        hlsInstance = null;
-                    }
+                    if (playMpegTs(targetUrl, video, sessionId)) return;
+                    destroyPlayers();
                     video.src = targetUrl;
                     video.play().catch(() => {});
                     return;
